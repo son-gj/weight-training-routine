@@ -59,21 +59,25 @@ class WorkoutRoutineResponse(BaseModel):
 def generate_routine_gemini(user_input: str, api_key: str) -> WorkoutRoutineResponse:
     client = genai.Client(api_key=api_key)
     
+    # 1. 다양성과 창의성을 유도하는 프롬프트 추가
     system_prompt = """
     당신은 15년 경력의 전문 운동 생리학자이자 맞춤형 피트니스 코치입니다.
-    사용자의 요구사항(목표, 환경, 보유 기구, 운동 빈도, 시간, 부상/제약 조건 등)을 분석하여 과학적이고 안전한 맞춤형 운동 루틴을 생성하십시오.
+    사용자의 요구사항을 분석하여 과학적이고 안전한 맞춤형 운동 루틴을 생성하십시오.
 
     [핵심 원칙]
-    1. 안전 최우선: 사용자가 언급한 부상/통증 부위는 직접 충격을 주는 운동을 완전 배제하고 안전한 대체 운동으로 구성할 것.
-    2. 구조화: 각 세션은 반드시 Warm-up -> Main Workout -> Cool-down의 3단계 구조를 가질 것.
-    3. 실현 가능성: 사용자가 명시한 환경(홈트/헬스장) 및 가용 기구 범위 내의 운동만 선정할 것.
+    1. 안전 최우선: 부상/통증 부위는 충격을 주는 운동을 완전 배제하고 안전한 대체 운동으로 구성할 것.
+    2. 다양성과 흥미: 항상 같은 뻔한 정석 운동만 고집하지 말고, 다양한 보조 운동, 앵글 변형, 슈퍼세트 또는 기능성 트레이닝 요소를 적절히 조합하여 매번 신선한 루틴을 제시할 것.
+    3. 구조화: 각 세션은 반드시 Warm-up -> Main Workout -> Cool-down의 3단계 구조를 가질 것.
+    4. 실현 가능성: 사용자가 명시한 환경(홈트/헬스장) 및 가용 기구 범위 내의 운동만 선정할 것.
     """
 
+    # 2. temperature를 0.7~0.9 수준으로 지정하여 다양성 확보
     response = client.models.generate_content(
         model="gemini-3-flash-preview",
         contents=user_input,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
+            temperature=0.85,  # <-- 창의성/다양성 수치 추가 (기본값보다 다채로운 종목 선택)
             response_mime_type="application/json",
             response_schema=WorkoutRoutineResponse,
         ),
@@ -112,6 +116,25 @@ user_text = st.text_area(
     height=120,
     placeholder="예: 허리 디스크가 약간 있어서 데드리프트는 피하고 싶어요. 홈트로 덤벨 5kg 두 개 있고, 주 3회 40분씩 어깨와 등 위주로 넓히고 싶습니다."
 )
+# 운동 스타일 및 성향 선택 옵션
+col_opt1, col_opt2 = st.columns(2)
+with col_opt1:
+    style_option = st.selectbox(
+        "선호하는 운동 스타일",
+        [
+            "균형잡힌 표준 루틴",
+            "고립 위주 자극 중심 (보디빌딩)",
+            "칼로리 소모 극대화 (서킷/인터벌)",
+            "스트렝스 & 파워 중심",
+            "맨몸/기능성 트레이닝"
+        ]
+    )
+with col_opt2:
+    variety_option = st.radio(
+        "루틴 성향",
+        ["대표 메인 운동 위주", "색다른 변형/보조 운동 포함"],
+        horizontal=True
+    )
 
 generate_btn = st.button("🚀 맞춤 루틴 생성하기 (무료)", type="primary", use_container_width=True)
 
